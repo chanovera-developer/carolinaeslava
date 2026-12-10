@@ -265,7 +265,7 @@ body:is(.scroll-down, .scroll-up) #main-header .main-header--glow {
 
             & .block-title {
                 font-size: clamp(3rem, 5vw, 4.75rem);
-                line-height: 1.04;
+                line-height: 1.6;
                 letter-spacing: -.05em;
                 text-shadow: none;
                 filter: none;
@@ -275,7 +275,7 @@ body:is(.scroll-down, .scroll-up) #main-header .main-header--glow {
                 &::after {
                     position: absolute;
                     left: 0;
-                    bottom: -.3rem;
+                    bottom: 0;
                     display: block;
                     width: 3.5rem;
                     height: .3rem;
