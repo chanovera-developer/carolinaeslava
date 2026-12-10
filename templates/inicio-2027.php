@@ -68,9 +68,7 @@ get_header();
 
 <main id="main" class="site-main" role="main" data-language="<?php echo $homepage_is_english ? 'en' : 'es'; ?>">
 	<section id="hero" class="block">
-        <div class="decoration" aria-hidden="true">
-            <canvas class="voice-pulses" data-voice-pulses></canvas>
-        </div>
+        <div class="decoration" aria-hidden="true"></div>
     	<div class="content">
 			<div class="presentation">
 				<h1 class="block-title"><?php echo esc_html( $homepage_hero_title ); ?></h1>
@@ -81,6 +79,9 @@ get_header();
 				</div>
 			</div>
        		<div class="picture-wrapper">
+				<div class="voice-pulses-decoration" aria-hidden="true">
+					<canvas class="voice-pulses" data-voice-pulses></canvas>
+				</div>
 				<?php if ( '' !== $homepage_content['hero']['image_url'] ) : ?>
 					<img class="picture" src="<?php echo esc_url( $homepage_content['hero']['image_url'] ); ?>" alt="<?php echo esc_attr( $homepage_content['hero']['image_alt'] ); ?>" width="269" height="298" loading="lazy">
 				<?php endif; ?>

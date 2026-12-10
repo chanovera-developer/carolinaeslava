@@ -78,13 +78,18 @@ html {
     z-index: 0;
     inset: 0;
     pointer-events: none;
+    --header-glow-x: 12%;
     background: radial-gradient(
-        ellipse 35rem 17rem at 12% 100%,
+        ellipse 35rem 17rem at var(--header-glow-x) 100%,
         color-mix(in srgb, var(--button-primary-background) 8%, transparent),
         transparent 75%
     );
     opacity: 1;
     transition: opacity .45s ease;
+
+    @media (width >= 1366px) {
+        --header-glow-x: calc(50% - 519.08px);
+    }
 }
 
 body:is(.scroll-down, .scroll-up) #main-header .main-header--glow {
@@ -109,32 +114,21 @@ body:is(.scroll-down, .scroll-up) #main-header .main-header--glow {
         inset: 0;
         overflow: hidden;
         pointer-events: none;
+        --hero-halo-primary-x: 82%;
+        --hero-halo-secondary-x: 12%;
         background:
-            radial-gradient(ellipse at 82% 46%,
+            radial-gradient(ellipse at var(--hero-halo-primary-x) 46%,
                 color-mix(in srgb, var(--color-primary-accent-light) 19%, transparent),
                 transparent 38%),
             radial-gradient(
-                ellipse 35rem 17rem at 12% 0%,
+                ellipse 35rem 17rem at var(--hero-halo-secondary-x) 0%,
                 color-mix(in srgb, var(--button-primary-background) 8%, transparent),
                 transparent 75%
             );
 
-        & canvas {
-            position: absolute;
-            inset: 0;
-            display: block;
-            width: 100%;
-            height: 100%;
-            -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
-            mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
-        }
-
-        @media (width >= 768px) {
-            & canvas {
-                right: auto;
-                left: 47%;
-                width: 53%;
-            }
+        @media (width >= 1366px) {
+            --hero-halo-primary-x: calc(50% + 437.12px);
+            --hero-halo-secondary-x: calc(50% - 519.08px);
         }
     }
 
@@ -166,7 +160,31 @@ body:is(.scroll-down, .scroll-up) #main-header .main-header--glow {
         }
 
         & .picture-wrapper {
+            position: relative;
+            min-width: 0;
+            overflow: hidden;
+
+            & .voice-pulses-decoration {
+                position: absolute;
+                z-index: 0;
+                inset: 0;
+                overflow: hidden;
+                pointer-events: none;
+            }
+
+            & .voice-pulses {
+                position: absolute;
+                inset: 0;
+                display: block;
+                width: 100%;
+                height: 100%;
+                -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+                mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+            }
+
             & .picture {
+                position: relative;
+                z-index: 1;
                 display: block;
                 margin-inline: auto;
                 width: 100%;
