@@ -1,0 +1,34 @@
+/*
+Theme Name: Carolina Eslava
+Theme URI: https://carolinaeslava.local/
+Author: Carolina Eslava
+Description: Tema hijo de Stories con la paleta de colores de Carolina Eslava.
+Template: stories
+Version: 1.0.0
+Requires at least: 6.0
+Requires PHP: 7.4
+Text Domain: carolinaeslava
+*/
+*,
+::before,
+::after {
+    box-sizing: border-box;
+    margin: 0;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+.site-brand{z-index:1; display:flex; align-items:center;}
+.site-brand .custom-logo-link:focus{outline:none;}
+.site-brand .custom-logo-link h2{font-weight:normal; font-size:21px; color:var(--color-page); transition:all .3s ease-in-out;}
+.site-brand .custom-logo-link .custom-logo{width:13rem; transition:all .3s ease;}
+.site-brand :is(.carolina-logo, .carolina-logo > div){line-height:.95; text-align:right; display:grid;}
+.site-brand .carolina-logo{font-family:var(--wp--preset--font-family--montserrat, "Montserrat", sans-serif); font-weight:400; letter-spacing:normal;}
+.site-brand .carolina-logo :is(.name, .lastname, span){font-family:var(--wp--preset--font-family--montserrat, "Montserrat", sans-serif);}
+.site-brand .carolina-logo :is(.name, .lastname){font-size:23px;}
+.site-brand .carolina-logo :is(.name, span){font-weight:400;}
+.site-brand .carolina-logo .lastname{font-weight:900;}
+.site-brand .carolina-logo{gap:3px;}
+.site-brand .carolina-logo span{font-size:7.9px; letter-spacing:1px;}

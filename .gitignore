@@ -1,0 +1,23 @@
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.idea/
+
+# Local environment and logs
+.env
+.env.*
+!.env.example
+*.log
+
+# Dependencies
+/node_modules/
+/vendor/
+
+# Test and analysis caches
+/.phpunit.cache/
+/.phpunit.result.cache
+/.phpstan/
+/coverage/
