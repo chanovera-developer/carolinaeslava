@@ -107,6 +107,7 @@ html {
                 display: block;
                 margin-inline: auto;
                 width: 100%;
+                max-width: 370px;
                 height: auto;
                 -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 78%, transparent 100%);
                 mask-image: linear-gradient(to bottom, #000 0%, #000 60%, transparent 95%);
