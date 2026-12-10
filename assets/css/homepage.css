@@ -149,7 +149,7 @@ html {
             padding-inline-start: clamp(1rem, 2vw, 1.75rem);
 
             & .block-title {
-                line-height: 1;
+                line-height: 1.6;
                 text-shadow: none;
                 filter:
                     drop-shadow(0 2px 3px color-mix(in srgb, var(--color-primary-accent) 38%, transparent)) drop-shadow(1px 0 color-mix(in srgb, var(--button-primary-background) 18%, transparent));
