@@ -149,6 +149,7 @@ get_header();
         </div>
     </section>
     <section id="services" class="block">
+        <div class="cuadricula"></div>
         <div class="content">
             <header class="title-wrapper">
                 <h2 class="block-title"><?php echo wp_kses_post( $homepage_content['services']['title'] ); ?></h2>
@@ -205,6 +206,7 @@ get_header();
         </div>
     </div>
     <section id="testimonies" class="block">
+        <div class="lightprint"></div>
         <div class="content">
             <div class="testimonies-cards">
                 <header class="title-wrapper">
