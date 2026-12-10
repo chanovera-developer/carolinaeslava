@@ -88,6 +88,7 @@ get_header();
 		</div>
 	</section>
 	<section id="biography" class="block">
+        <div class="decoration" aria-hidden="true"></div>
         <div class="content">
             <article class="info">
                 <h2 class="block-title"><?php echo wp_kses_post( $homepage_content['biography']['title'] ); ?></h2>

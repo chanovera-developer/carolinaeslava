@@ -181,6 +181,39 @@ body:is(.scroll-down, .scroll-up) #main-header .main-header--glow {
 
 #biography {
     position: relative;
+    isolation: isolate;
+    background-color: var(--bg-body);
+
+    & .decoration {
+        position: absolute;
+        z-index: 0;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        background:
+            linear-gradient(135deg,
+                transparent 0 35%,
+                color-mix(in srgb, var(--color-primary-accent) 12%, transparent) 35% 55%,
+                transparent 55%),
+            linear-gradient(135deg,
+                transparent 0 63%,
+                color-mix(in srgb, var(--button-primary-background) 18%, transparent) 63% 63.5%,
+                transparent 63.5%),
+            linear-gradient(135deg,
+                transparent 0 76%,
+                color-mix(in srgb, var(--color-primary-accent) 10%, transparent) 76% 88%,
+                transparent 88%);
+        -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 35%, #000 55%, #000 84%, transparent 100%);
+        mask-image: linear-gradient(90deg, transparent 0%, transparent 35%, #000 55%, #000 84%, transparent 100%);
+    }
+
+    @media (width <1024px) {
+        & .decoration {
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, transparent 48%, #000 66%, #000 88%, transparent 100%);
+            mask-image: linear-gradient(to bottom, transparent 0%, transparent 48%, #000 66%, #000 88%, transparent 100%);
+        }
+    }
+
     &::before,
     &::after {
         content: '';
@@ -198,6 +231,8 @@ body:is(.scroll-down, .scroll-up) #main-header .main-header--glow {
     }
 
     & .content {
+        position: relative;
+        z-index: 1;
         display: grid;
         align-items: center;
         gap: clamp(3rem, 6vw, 6rem);
@@ -207,16 +242,30 @@ body:is(.scroll-down, .scroll-up) #main-header .main-header--glow {
             grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
         }
 
+        @media (width <1024px) {
+            padding-block-start: clamp(6rem, 10vw, 7rem) !important;
+        }
+
         & .info {
             max-width: 42rem;
-            padding-inline-start: clamp(1rem, 2vw, 1.75rem);
 
             & .block-title {
-                line-height: 1.6;
+                font-size: clamp(3rem, 5vw, 4.75rem);
+                line-height: 1.04;
+                letter-spacing: -.05em;
                 text-shadow: none;
-                filter:
-                    drop-shadow(0 2px 3px color-mix(in srgb, var(--color-primary-accent) 38%, transparent)) drop-shadow(1px 0 color-mix(in srgb, var(--button-primary-background) 18%, transparent));
-                animation: biography-title-glitch 5s steps(1, end) infinite;
+                filter: none;
+                animation: none;
+
+                &::after {
+                    display: block;
+                    width: 3.5rem;
+                    height: 3px;
+                    margin-top: 1.2rem;
+                    border-radius: 3px;
+                    background-color: var(--button-primary-background);
+                    content: "";
+                }
             }
 
             & .subtitle {
@@ -227,7 +276,7 @@ body:is(.scroll-down, .scroll-up) #main-header .main-header--glow {
             }
 
             & .btn {
-                margin-top: .75rem;
+                margin-top: 1rem;
             }
         }
 
@@ -268,16 +317,53 @@ body:is(.scroll-down, .scroll-up) #main-header .main-header--glow {
                 --stats-cube-size: min(15rem, 68vw);
                 --stats-cube-half: min(7.5rem, 34vw);
 
+                position: relative;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
-                gap: .75rem;
+                gap: 0;
+                width: min(100%, 27rem);
+                aspect-ratio: 1;
                 min-width: 0;
+                isolation: isolate;
+
+                &::before {
+                    position: absolute;
+                    right: 22%;
+                    bottom: 9%;
+                    left: 22%;
+                    height: .75rem;
+                    background: linear-gradient(90deg,
+                        transparent,
+                        color-mix(in srgb, var(--shadow-color) 28%, transparent),
+                        transparent);
+                    content: "";
+                    filter: blur(.8rem);
+                    pointer-events: none;
+                    transform: translateY(1.25rem);
+                    z-index: 0;
+                }
+
+                &::after {
+                    position: absolute;
+                    inset: 0;
+                    background:
+                        radial-gradient(circle,
+                            color-mix(in srgb, var(--color-primary-accent) 20%, transparent) 1px,
+                            transparent 1.5px);
+                    background-size: 18px 18px;
+                    content: "";
+                    pointer-events: none;
+                    -webkit-mask-image: radial-gradient(ellipse at center, #000 52%, transparent 100%);
+                    mask-image: radial-gradient(ellipse at center, #000 52%, transparent 100%);
+                    z-index: 0;
+                }
 
                 & .stats-cube-scene {
                     display: grid;
                     position: relative;
-                    width: min(100%, 27rem);
+                    z-index: 1;
+                    width: 100%;
                     aspect-ratio: 1;
                     place-items: center;
                     perspective: 55rem;
@@ -285,44 +371,6 @@ body:is(.scroll-down, .scroll-up) #main-header .main-header--glow {
                     touch-action: pan-y;
                     cursor: grab;
                     user-select: none;
-                    border-radius: 50%;
-                    background:
-                        radial-gradient(ellipse at center,
-                            color-mix(in srgb, white 72%, transparent),
-                            transparent 70%),
-                        radial-gradient(circle,
-                            color-mix(in srgb, var(--color-primary-accent, #0050b3) 22%, transparent) 1px,
-                            transparent 1.5px);
-                    background-size: auto, 18px 18px;
-
-                    &::after {
-                        position: absolute;
-                        top: 50%;
-                        left: 50%;
-                        width: 88%;
-                        aspect-ratio: 1;
-                        border: 1px solid color-mix(in srgb, var(--color-primary-accent, #0050b3) 14%, transparent);
-                        border-radius: 50%;
-                        content: "";
-                        pointer-events: none;
-                        transform: translate(-50%, -50%) scaleY(.62);
-                        z-index: -1;
-                    }
-
-                    &::before {
-                        position: absolute;
-                        right: 14%;
-                        bottom: 11%;
-                        left: 14%;
-                        height: 1.5rem;
-                        border-radius: 50%;
-                        background: radial-gradient(ellipse, color-mix(in srgb, black 32%, transparent), transparent 72%);
-                        content: "";
-                        filter: blur(.65rem);
-                        pointer-events: none;
-                        transform: translateY(1rem);
-                        z-index: -1;
-                    }
 
                     &:focus-visible {
                         outline: 3px solid var(--color-primary-accent, #0050b3);
@@ -341,7 +389,7 @@ body:is(.scroll-down, .scroll-up) #main-header .main-header--glow {
                     height: var(--stats-cube-size);
                     transform-style: preserve-3d;
                     animation: biography-cube-rotation 48s linear infinite;
-                    z-index: 0;
+                    z-index: 1;
                 }
 
                 &.is-dragging .stats-cube-orbit,
@@ -451,31 +499,6 @@ body:is(.scroll-down, .scroll-up) #main-header .main-header--glow {
     }
 }
 
-@keyframes biography-title-glitch {
-
-    0%,
-    92%,
-    100% {
-        filter:
-            drop-shadow(0 2px 3px color-mix(in srgb, var(--color-primary-accent) 38%, transparent)) drop-shadow(1px 0 color-mix(in srgb, var(--button-primary-background) 18%, transparent));
-    }
-
-    93% {
-        filter:
-            drop-shadow(-2px 0 color-mix(in srgb, var(--button-primary-background) 70%, transparent)) drop-shadow(2px 1px color-mix(in srgb, var(--color-primary-accent-light) 75%, transparent)) drop-shadow(0 2px 3px color-mix(in srgb, var(--color-primary-accent) 38%, transparent));
-    }
-
-    94% {
-        filter:
-            drop-shadow(2px -1px color-mix(in srgb, var(--button-primary-background) 70%, transparent)) drop-shadow(-2px 1px color-mix(in srgb, var(--color-primary-accent-light) 75%, transparent)) drop-shadow(0 2px 3px color-mix(in srgb, var(--color-primary-accent) 38%, transparent));
-    }
-
-    95% {
-        filter:
-            drop-shadow(0 2px 3px color-mix(in srgb, var(--color-primary-accent) 38%, transparent)) drop-shadow(1px 0 color-mix(in srgb, var(--button-primary-background) 18%, transparent));
-    }
-}
-
 @keyframes biography-cube-rotation {
 
     0%,
@@ -525,7 +548,6 @@ body:is(.scroll-down, .scroll-up) #main-header .main-header--glow {
 
 @media (prefers-reduced-motion: reduce) {
 
-    #biography .content .info .block-title,
     #biography .content .numbers.is-cube .stats-cube-orbit {
         animation: none;
     }
