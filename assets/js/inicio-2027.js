@@ -139,6 +139,173 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
+    const canvas = document.querySelector('[data-voice-pulses]');
+
+    if (!(canvas instanceof HTMLCanvasElement)) {
+        return;
+    }
+
+    const context = canvas.getContext('2d');
+    const decoration = canvas.parentElement;
+
+    if (!context || !decoration) {
+        console.error('Unable to initialize the hero voice-pulse canvas.');
+        return;
+    }
+
+    const styles = getComputedStyle(decoration);
+    const accent = styles.getPropertyValue('--color-primary-accent').trim();
+    const accentLight = styles.getPropertyValue('--color-primary-accent-light').trim();
+
+    if (!accent || !accentLight) {
+        console.error('Hero voice-pulse colors are missing from the theme palette.');
+        return;
+    }
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const hasIntersectionObserver = 'IntersectionObserver' in window;
+    let width = 0;
+    let height = 0;
+    let frameId = 0;
+    let isVisible = !hasIntersectionObserver;
+
+    const getEnvelope = (progress) => (
+        0.08 + 0.92 * Math.pow(Math.sin(Math.PI * progress), 1.35)
+    );
+
+    const draw = (time = 0) => {
+        if (!width || !height) {
+            return;
+        }
+
+        context.clearRect(0, 0, width, height);
+
+        const isMobile = window.matchMedia('(width <= 767px)').matches;
+        const startX = 0;
+        const endX = width;
+        const centerY = height * (isMobile ? 0.79 : 0.52);
+        const amplitude = Math.min(isMobile ? 30 : 38, height * (isMobile ? 0.045 : 0.06));
+        const colors = [accent, accentLight];
+
+        colors.forEach((color, layer) => {
+            context.beginPath();
+
+            for (let x = startX; x <= endX; x += 2) {
+                const progress = (x - startX) / (endX - startX);
+                const envelope = getEnvelope(progress);
+                const modulation = 0.68 + 0.32 * Math.sin(time * 0.0011 + layer * 1.3);
+                const carrier = (
+                    Math.sin(progress * 120 - time * 0.0045 + layer * 0.85) * 0.58
+                    + Math.sin(progress * 69 + time * 0.003 + layer * 1.7) * 0.27
+                    + Math.sin(progress * 197 - time * 0.0022) * 0.15
+                );
+                const y = centerY + carrier * amplitude * envelope * modulation + (layer ? 3 : -3);
+
+                if (x === startX) {
+                    context.moveTo(x, y);
+                } else {
+                    context.lineTo(x, y);
+                }
+            }
+
+            context.globalAlpha = layer ? 0.34 : 0.52;
+            context.strokeStyle = color;
+            context.lineWidth = layer ? 1.2 : 1.8;
+            context.stroke();
+        });
+
+        context.fillStyle = accent;
+        for (let x = startX; x < endX; x += 7) {
+            const progress = (x - startX) / (endX - startX);
+            const envelope = getEnvelope(progress);
+            const pulse = 0.55 + 0.45 * Math.abs(Math.sin(time * 0.002));
+            const barHeight = 2 + amplitude * envelope * pulse * 0.35;
+
+            context.globalAlpha = 0.16 + envelope * 0.18;
+            context.fillRect(x, centerY - barHeight / 2, 1.5, barHeight);
+        }
+
+        context.globalAlpha = 1;
+    };
+
+    const resize = () => {
+        const bounds = canvas.getBoundingClientRect();
+        const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+
+        width = bounds.width;
+        height = bounds.height;
+        canvas.width = Math.round(width * pixelRatio);
+        canvas.height = Math.round(height * pixelRatio);
+        context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        draw(reducedMotion.matches ? 0 : performance.now());
+    };
+
+    const shouldAnimate = () => (
+        isVisible
+        && !document.hidden
+        && !reducedMotion.matches
+    );
+
+    const stop = () => {
+        if (frameId) {
+            cancelAnimationFrame(frameId);
+            frameId = 0;
+        }
+    };
+
+    const animate = (time) => {
+        frameId = 0;
+        draw(time);
+
+        if (shouldAnimate()) {
+            frameId = requestAnimationFrame(animate);
+        }
+    };
+
+    const start = () => {
+        if (reducedMotion.matches) {
+            stop();
+            draw(0);
+        } else if (shouldAnimate() && !frameId) {
+            frameId = requestAnimationFrame(animate);
+        }
+    };
+
+    resize();
+
+    if ('ResizeObserver' in window) {
+        new ResizeObserver(resize).observe(decoration);
+    } else {
+        window.addEventListener('resize', resize, { passive: true });
+    }
+
+    if (hasIntersectionObserver) {
+        const observer = new IntersectionObserver((entries) => {
+            isVisible = entries.some((entry) => entry.isIntersecting);
+
+            if (isVisible) {
+                start();
+            } else {
+                stop();
+            }
+        });
+        observer.observe(canvas);
+    } else {
+        start();
+    }
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            stop();
+        } else {
+            start();
+        }
+    });
+
+    reducedMotion.addEventListener('change', start);
+});
+
+document.addEventListener('DOMContentLoaded', () => {
     if (
         window.matchMedia('(prefers-reduced-motion: reduce)').matches
         || !('IntersectionObserver' in window)

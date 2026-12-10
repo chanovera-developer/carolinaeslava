@@ -23,7 +23,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 <?php wp_body_open(); ?>
 
 	<header id="main-header" role="banner" aria-label="<?php echo esc_attr__( 'Main header', 'stories' ); ?>">
-		<div class="main-header--backdrop"></div>
+		<div class="main-header--backdrop">
+			<?php if ( ! empty( $GLOBALS['carolinaeslava_front_page_template'] ) ) : ?>
+				<span class="main-header--glow" aria-hidden="true"></span>
+			<?php endif; ?>
+		</div>
 		<div class="block">
 			<div class="content">
 				<div class="site-brand">

@@ -68,6 +68,9 @@ get_header();
 
 <main id="main" class="site-main" role="main" data-language="<?php echo $homepage_is_english ? 'en' : 'es'; ?>">
 	<section id="hero" class="block">
+        <div class="decoration" aria-hidden="true">
+            <canvas class="voice-pulses" data-voice-pulses></canvas>
+        </div>
     	<div class="content">
 			<div class="presentation">
 				<h1 class="block-title"><?php echo esc_html( $homepage_hero_title ); ?></h1>

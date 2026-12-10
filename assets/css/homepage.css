@@ -73,9 +73,70 @@ html {
     margin-bottom: 1rem;
 }
 
+#main-header .main-header--glow {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+        ellipse 35rem 17rem at 12% 100%,
+        color-mix(in srgb, var(--button-primary-background) 8%, transparent),
+        transparent 75%
+    );
+    opacity: 1;
+    transition: opacity .45s ease;
+}
+
+body:is(.scroll-down, .scroll-up) #main-header .main-header--glow {
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #main-header .main-header--glow {
+        transition: none;
+    }
+}
+
 #hero {
     background-color: var(--header-background);
     position: relative;
+    overflow: hidden;
+    isolation: isolate;
+
+    & .decoration {
+        position: absolute;
+        z-index: 0;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        background:
+            radial-gradient(ellipse at 82% 46%,
+                color-mix(in srgb, var(--color-primary-accent-light) 19%, transparent),
+                transparent 38%),
+            radial-gradient(
+                ellipse 35rem 17rem at 12% 0%,
+                color-mix(in srgb, var(--button-primary-background) 8%, transparent),
+                transparent 75%
+            );
+
+        & canvas {
+            position: absolute;
+            inset: 0;
+            display: block;
+            width: 100%;
+            height: 100%;
+            -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+            mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+        }
+
+        @media (width >= 768px) {
+            & canvas {
+                right: auto;
+                left: 47%;
+                width: 53%;
+            }
+        }
+    }
 
     &::before,
     &::after {
@@ -94,6 +155,8 @@ html {
     }
 
     & .content {
+        position: relative;
+        z-index: 1;
         display: grid;
         align-items: center;
         gap: clamp(3rem, 6vw, 6rem);
