@@ -13,12 +13,16 @@ html {
     display: none;
 }
 
-.site-main .block .content {
+.site-main .block {
+    overflow: hidden;
+
+    & .content {
     padding: 8rem 0 !important;
+}
 }
 
 .block-title {
-    font-size: clamp(4rem, -4rem + 5vw, 4rem);
+    font-size: clamp(3rem, -4rem + 5vw, 4rem);
     font-weight: 800;
     line-height: 1.3;
     letter-spacing: -.045em;
@@ -151,6 +155,10 @@ body:is(.scroll-down, .scroll-up) #main-header .main-header--glow {
         align-items: center;
         gap: clamp(3rem, 6vw, 6rem);
 
+        @media (width <=600px) {
+            text-align: center;
+        }
+
         @media (width >=1024px) {
             grid-template-columns: 1fr 1fr;
         }
@@ -251,6 +259,10 @@ body:is(.scroll-down, .scroll-up) #main-header .main-header--glow {
         align-items: center;
         gap: clamp(3rem, 6vw, 6rem);
         padding-block: clamp(4rem, 7vw, 7rem) !important;
+
+        @media (width <= 600px) {
+            text-align: center;
+        }
 
         @media (width >=1024px) {
             grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
@@ -488,6 +500,9 @@ body:is(.scroll-down, .scroll-up) #main-header .main-header--glow {
         gap: 1rem;
 
         & .title-wrapper {
+            @media (width <= 600px) {
+                text-align: center;
+            }
             & .block-title {
                 font-size: clamp(2rem, 2.5vw, 2.5rem);
                 font-weight: 500;
@@ -706,6 +721,10 @@ body:is(.scroll-down, .scroll-up) #main-header .main-header--glow {
         & .title-wrapper {
             align-self: center;
             padding: clamp(1rem, 2vw, 2rem);
+
+            @media (width <= 600px) {
+                text-align: center;
+            }
 
             & .block-title {
                 font-size: clamp(2rem, 2.5vw, 2.3rem);
@@ -1487,6 +1506,11 @@ body.front-page-lightbox-open {
                 padding-left: clamp(1.4rem, 2.2vw, 2rem);
                 padding-bottom: clamp(1.4rem, 2.2vw, 2rem);
 
+                @media (width <=600px) {
+                    padding-left: 0;
+                    padding-top: 2rem;
+                }
+
                 @media (width >=768px) {
                     grid-column: 2 / 3;
                     grid-row: 1 / 2;
@@ -1716,6 +1740,10 @@ body.front-page-lightbox-open {
                     margin-right: auto;
                     gap: .5rem;
 
+                    @media (width < 600px) {
+                        margin-left: auto;
+                    }
+
                     &[hidden] {
                         display: none;
                     }
@@ -1817,6 +1845,10 @@ body.front-page-lightbox-open {
     & .content {
         display: grid;
         gap: 3rem;
+
+        @media (width <= 600px) {
+            text-align: center;
+        }
 
         @media (width >=1024px) {
             grid-template-columns: repeat(2, 1fr);
