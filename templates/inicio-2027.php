@@ -194,7 +194,7 @@ get_header();
             </header>
             <div class="front-page-lightbox-body">
                 <article class="front-page-lightbox-pane" data-pane="biography-details" data-title="<?php echo esc_attr( $homepage_content['biography']['lightbox_title'] ); ?>" hidden>
-                    <div class="lightbox-article"><?php echo wp_kses_post( $homepage_content['biography']['lightbox_body'] ); ?></div>
+                    <div class="lightbox-article" data-slideshow><?php echo wpautop( wp_kses_post( $homepage_content['biography']['lightbox_body'] ) ); ?></div>
                 </article>
                 <?php foreach ( $homepage_content['services']['items'] as $index => $service ) : ?>
                     <?php if ( '' === trim( $service['body'] ) ) { continue; } ?>

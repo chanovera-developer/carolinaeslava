@@ -1003,6 +1003,184 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
+    const lightbox = document.getElementById('front-page-lightbox');
+    const articles = document.querySelectorAll('.lightbox-article[data-slideshow]');
+
+    if (!lightbox || !articles.length) {
+        return;
+    }
+
+    const isEnglish = document.querySelector('main[data-language]')?.dataset.language === 'en';
+    const labels = isEnglish
+        ? { previous: 'Previous slide', next: 'Next slide', goTo: 'Go to slide', slides: 'Slides' }
+        : { previous: 'Diapositiva anterior', next: 'Siguiente diapositiva', goTo: 'Ir a la diapositiva', slides: 'Presentación' };
+    const arrow = (direction) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${direction === 'prev' ? 'M15 18l-6-6 6-6' : 'M9 6l6 6-6 6'}"/></svg>`;
+    const slideshows = [];
+
+    articles.forEach((article) => {
+        const items = Array.from(article.children).filter((node) => node.textContent.trim() !== '' || node.querySelector('img'));
+
+        if (items.length < 2) {
+            return;
+        }
+
+        const pane = article.closest('.front-page-lightbox-pane');
+        const stage = document.createElement('div');
+        const controls = document.createElement('div');
+        const previous = document.createElement('button');
+        const next = document.createElement('button');
+        const dots = document.createElement('div');
+        const counter = document.createElement('span');
+        const progress = document.createElement('div');
+        const slides = items.map((item, index) => {
+            const slide = document.createElement('div');
+
+            slide.className = 'lightbox-slide';
+            slide.setAttribute('role', 'group');
+            slide.setAttribute('aria-roledescription', 'slide');
+            slide.setAttribute('aria-label', `${index + 1} / ${items.length}`);
+            slide.append(item);
+            stage.append(slide);
+
+            return slide;
+        });
+        const dotButtons = slides.map((_, index) => {
+            const dot = document.createElement('button');
+
+            dot.type = 'button';
+            dot.className = 'lightbox-slideshow-dot';
+            dot.setAttribute('aria-label', `${labels.goTo} ${index + 1}`);
+            dot.addEventListener('click', () => show(index));
+            dots.append(dot);
+
+            return dot;
+        });
+        let current = 0;
+        let direction = 1;
+
+        function show(index) {
+            if (index < 0 || index >= slides.length) {
+                return;
+            }
+
+            direction = index >= current ? 1 : -1;
+            current = index;
+            slides.forEach((slide, slideIndex) => {
+                const isActive = slideIndex === current;
+
+                slide.classList.toggle('is-active', isActive);
+                slide.classList.toggle('is-before', slideIndex < current);
+                slide.classList.toggle('is-after', slideIndex > current);
+                slide.setAttribute('aria-hidden', String(!isActive));
+                slide.inert = !isActive;
+            });
+            dotButtons.forEach((dot, dotIndex) => {
+                dot.classList.toggle('is-active', dotIndex === current);
+                dot.toggleAttribute('aria-current', dotIndex === current);
+            });
+            counter.textContent = `${current + 1} / ${slides.length}`;
+            progress.style.setProperty('--slideshow-progress', String((current + 1) / slides.length));
+            previous.disabled = current === 0;
+            next.disabled = current === slides.length - 1;
+            slides[current].scrollTop = 0;
+        }
+
+        article.classList.add('is-slideshow');
+        stage.className = 'lightbox-slides';
+        stage.setAttribute('aria-live', 'polite');
+        controls.className = 'lightbox-slideshow-controls';
+        controls.setAttribute('role', 'group');
+        controls.setAttribute('aria-label', labels.slides);
+        previous.type = next.type = 'button';
+        previous.className = 'lightbox-slideshow-button';
+        next.className = 'lightbox-slideshow-button';
+        previous.innerHTML = arrow('prev');
+        next.innerHTML = arrow('next');
+        previous.setAttribute('aria-label', labels.previous);
+        next.setAttribute('aria-label', labels.next);
+        dots.className = 'lightbox-slideshow-dots';
+        counter.className = 'lightbox-slideshow-counter';
+        progress.className = 'lightbox-slideshow-progress';
+        progress.setAttribute('aria-hidden', 'true');
+        previous.addEventListener('click', () => show(current - 1));
+        next.addEventListener('click', () => show(current + 1));
+        controls.append(previous, dots, counter, next);
+        article.replaceChildren(progress, stage, controls);
+        show(0);
+
+        // Touch swipe.
+        let touchStart = null;
+
+        stage.addEventListener('pointerdown', (event) => {
+            if (event.pointerType === 'touch') {
+                touchStart = { x: event.clientX, y: event.clientY };
+            }
+        });
+        stage.addEventListener('pointerup', (event) => {
+            if (!touchStart) {
+                return;
+            }
+
+            const deltaX = event.clientX - touchStart.x;
+            const deltaY = event.clientY - touchStart.y;
+
+            touchStart = null;
+
+            if (Math.abs(deltaX) > 50 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5) {
+                show(current + (deltaX < 0 ? 1 : -1));
+            }
+        });
+        stage.addEventListener('pointercancel', () => {
+            touchStart = null;
+        });
+
+        slideshows.push({ pane, show, step: (amount) => show(current + amount), reset: () => show(0), controls });
+    });
+
+    if (!slideshows.length) {
+        return;
+    }
+
+    document.addEventListener('click', (event) => {
+        const trigger = event.target.closest('[data-open-lightbox]');
+
+        if (!trigger) {
+            return;
+        }
+
+        window.setTimeout(() => {
+            slideshows.forEach((slideshow) => {
+                if (slideshow.pane && !slideshow.pane.hidden) {
+                    slideshow.reset();
+                }
+            });
+        }, 0);
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (!lightbox.classList.contains('active') || event.altKey || event.ctrlKey || event.metaKey) {
+            return;
+        }
+
+        const active = slideshows.find((slideshow) => slideshow.pane && !slideshow.pane.hidden);
+
+        if (!active) {
+            return;
+        }
+
+        const keys = { ArrowRight: 1, ArrowLeft: -1, PageDown: 1, PageUp: -1 };
+
+        if (event.key in keys) {
+            event.preventDefault();
+            active.step(keys[event.key]);
+        } else if (event.key === ' ' && !event.target.closest('button, a')) {
+            event.preventDefault();
+            active.step(event.shiftKey ? -1 : 1);
+        }
+    });
+});
+
+document.addEventListener('DOMContentLoaded', () => {
     const browser = document.querySelector('[data-youtube-video-browser]');
 
     if (!browser) {
