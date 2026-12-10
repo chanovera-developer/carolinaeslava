@@ -1209,7 +1209,7 @@ body.front-page-lightbox-open {
                         grid-column: span 2;
 
                         & h3 {
-                            font-size: clamp(1.5rem, 2.5vw, 2rem);
+                            font-size: clamp(1.5rem, 2.5vw, 1.7rem);
                             color: var(--accent-background-1);
                         }
 
