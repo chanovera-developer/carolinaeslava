@@ -1071,6 +1071,23 @@ body.front-page-lightbox-open {
     padding-block: clamp(1.5rem, 4vw, 3rem) 1.25rem;
 }
 
+.lightbox-article.is-single-slide .lightbox-slideshow-progress,
+.lightbox-article.is-single-slide .lightbox-slideshow-controls {
+    display: none;
+}
+
+.front-page-lightbox:not(.active) .lightbox-article.is-single-slide .lightbox-slide.is-active {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(2.5rem);
+}
+
+.front-page-lightbox.active .lightbox-article.is-single-slide .lightbox-slide.is-active {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+}
+
 .lightbox-slideshow-progress {
     flex: none;
     height: 3px;

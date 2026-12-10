@@ -1020,10 +1020,11 @@ document.addEventListener('DOMContentLoaded', () => {
     articles.forEach((article) => {
         const items = Array.from(article.children).filter((node) => node.textContent.trim() !== '' || node.querySelector('img'));
 
-        if (items.length < 2) {
+        if (!items.length) {
             return;
         }
 
+        const isSingleSlide = items.length === 1;
         const pane = article.closest('.front-page-lightbox-pane');
         const stage = document.createElement('div');
         const controls = document.createElement('div');
@@ -1086,6 +1087,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         article.classList.add('is-slideshow');
+        article.classList.toggle('is-single-slide', isSingleSlide);
         stage.className = 'lightbox-slides';
         stage.setAttribute('aria-live', 'polite');
         controls.className = 'lightbox-slideshow-controls';
@@ -1134,7 +1136,9 @@ document.addEventListener('DOMContentLoaded', () => {
             touchStart = null;
         });
 
-        slideshows.push({ pane, show, step: (amount) => show(current + amount), reset: () => show(0), controls });
+        if (!isSingleSlide) {
+            slideshows.push({ pane, show, step: (amount) => show(current + amount), reset: () => show(0), controls });
+        }
     });
 
     if (!slideshows.length) {
