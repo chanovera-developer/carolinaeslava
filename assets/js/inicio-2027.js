@@ -27,27 +27,505 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const scene = numbers.querySelector('.stats-cube-scene');
     const cube = numbers.querySelector('.stats-cube');
-    const faces = cube?.querySelectorAll('[data-cube-face]');
+    const faceElements = cube?.querySelectorAll('[data-cube-face]');
     const isEnglish = document.querySelector('main[data-language]')?.dataset.language === 'en';
 
-    if (!scene || !cube || faces.length !== 6) {
+    if (!scene || !cube || faceElements.length !== 6) {
         return;
     }
 
-    let rotationX = 0;
-    let rotationY = -18;
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+
+    if (!context) {
+        console.error('Unable to initialize the biography cube canvas.');
+        return;
+    }
+
+    canvas.className = 'stats-cube-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    scene.prepend(canvas);
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const BASE_SIZE = 240;
+    const HOME_Y = -18;
+    const CYCLE = 48000;
+
+    // Face basis vectors (u = texture right, v = texture down, n = outward normal), CSS axes (y down, z toward viewer).
+    const faceDefinitions = {
+        front: { u: [1, 0, 0], v: [0, 1, 0], n: [0, 0, 1] },
+        right: { u: [0, 0, -1], v: [0, 1, 0], n: [1, 0, 0] },
+        back: { u: [-1, 0, 0], v: [0, 1, 0], n: [0, 0, -1] },
+        left: { u: [0, 0, 1], v: [0, 1, 0], n: [-1, 0, 0] },
+        top: { u: [1, 0, 0], v: [0, 0, 1], n: [0, -1, 0] },
+        bottom: { u: [1, 0, 0], v: [0, 0, -1], n: [0, 1, 0] },
+    };
+
+    // Auto-rotation keyframes taken from the previous CSS animation: [percent, rotateX, rotateY].
+    const keyframes = [
+        [0, 0, 0], [2, 0, 0],
+        [12.5, 0, -72], [14.5, 0, -72],
+        [25, 0, -162], [27, 0, -162],
+        [37.5, 0, -252], [39.5, 0, -252],
+        [50, 0, -342], [52, 0, -342],
+        [62.5, -90, -342], [64.5, -90, -342],
+        [75, -180, -342], [77, -180, -342],
+        [87.5, -270, -342], [89.5, -270, -342],
+        [100, -360, -360],
+    ];
+
+    const faces = Array.from(faceElements).map((element) => ({
+        ...faceDefinitions[element.dataset.cubeFace],
+        name: element.dataset.cubeFace,
+        number: element.querySelector('.number')?.textContent.trim() || '',
+        title: element.querySelector('.title')?.textContent.trim() || '',
+        excerpt: element.querySelector('.excerpt')?.textContent.trim() || '',
+        numberFont: getComputedStyle(element.querySelector('.number') || element).fontFamily,
+        titleFont: getComputedStyle(element.querySelector('.title') || element).fontFamily,
+        textFont: getComputedStyle(element.querySelector('.excerpt') || element).fontFamily,
+        numberWeight: getComputedStyle(element.querySelector('.number') || element).fontWeight,
+        titleWeight: getComputedStyle(element.querySelector('.title') || element).fontWeight,
+    }));
+
+    const colorProbe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const resolveColor = (value, fallback) => {
+        if (!colorProbe) {
+            return fallback;
+        }
+
+        colorProbe.clearRect(0, 0, 1, 1);
+        colorProbe.fillStyle = '#000';
+        colorProbe.fillStyle = value;
+        colorProbe.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = colorProbe.getImageData(0, 0, 1, 1).data;
+
+        return a ? [r, g, b] : fallback;
+    };
+    const readBaseColor = () => {
+        const probe = document.createElement('span');
+        probe.style.background = 'var(--button-primary-background)';
+        probe.style.display = 'none';
+        numbers.appendChild(probe);
+        const value = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+
+        return resolveColor(value, [0, 80, 179]);
+    };
+    const mix = (from, to, amount) => from.map((channel, index) => Math.round(channel + (to[index] - channel) * amount));
+    const rgb = (color) => `rgb(${color[0]}, ${color[1]}, ${color[2]})`;
+
+    const lightDirection = (() => {
+        const light = [-0.35, -0.6, 0.72];
+        const length = Math.hypot(...light);
+
+        return light.map((value) => value / length);
+    })();
+
+    const rotateX = (p, degrees) => {
+        const a = degrees * Math.PI / 180;
+        const cos = Math.cos(a);
+        const sin = Math.sin(a);
+
+        return [p[0], p[1] * cos - p[2] * sin, p[1] * sin + p[2] * cos];
+    };
+    const rotateY = (p, degrees) => {
+        const a = degrees * Math.PI / 180;
+        const cos = Math.cos(a);
+        const sin = Math.sin(a);
+
+        return [p[0] * cos + p[2] * sin, p[1], -p[0] * sin + p[2] * cos];
+    };
+
+    const state = {
+        // Interactive rotation (what the previous CSS applied to .stats-cube).
+        targetX: 0,
+        targetY: HOME_Y,
+        currentX: 0,
+        currentY: HOME_Y,
+        // Auto rotation (what the previous CSS applied to .stats-cube-orbit).
+        autoTime: 0,
+    };
+    let baseColor = readBaseColor();
+    let size = 0;
+    let pixelRatio = 1;
     let drag = null;
     let resumeTimer = null;
+    let isAutoPaused = false;
+    let isVisible = !('IntersectionObserver' in window);
+    let frameId = 0;
+    let lastTime = 0;
 
-    const normalizeAngle = (angle) => ((angle + 180) % 360 + 360) % 360 - 180;
-    const renderRotation = () => {
-        cube.style.transform = `rotateX(${rotationX}deg) rotateY(${rotationY}deg)`;
+    const ease = (t) => t * t * (3 - 2 * t);
+    const getAutoRotation = () => {
+        if (reducedMotion.matches) {
+            return [0, 0];
+        }
+
+        const percent = (state.autoTime % CYCLE) / CYCLE * 100;
+
+        for (let index = 1; index < keyframes.length; index += 1) {
+            const [endPercent, endX, endY] = keyframes[index];
+
+            if (percent <= endPercent) {
+                const [startPercent, startX, startY] = keyframes[index - 1];
+                const t = ease((percent - startPercent) / (endPercent - startPercent));
+
+                return [startX + (endX - startX) * t, startY + (endY - startY) * t];
+            }
+        }
+
+        return [-360, -360];
     };
+
+    const TEXTURE_SCALE = 2;
+    const GRID = 8;
+
+    const wrapText = (ctx, text, maxWidth) => {
+        const words = text.split(/\s+/).filter(Boolean);
+        const lines = [];
+        let line = '';
+
+        words.forEach((word) => {
+            const candidate = line ? `${line} ${word}` : word;
+
+            if (line && ctx.measureText(candidate).width > maxWidth) {
+                lines.push(line);
+                line = word;
+            } else {
+                line = candidate;
+            }
+        });
+
+        if (line) {
+            lines.push(line);
+        }
+
+        return lines;
+    };
+
+    // Text-only transparent texture per face; geometry and shading are drawn separately.
+    const buildTexture = (face) => {
+        const texture = document.createElement('canvas');
+        const ctx = texture.getContext('2d');
+        const scale = TEXTURE_SCALE;
+        const side = BASE_SIZE * scale;
+
+        texture.width = side;
+        texture.height = side;
+
+        const padding = 24 * scale;
+        const maxWidth = side - padding * 2;
+        const numberSize = 40 * scale;
+        const titleSize = 16 * scale;
+        const textSize = 13.6 * scale;
+        const numberFont = `${face.numberWeight} ${numberSize}px ${face.numberFont}`;
+        const titleFont = `${face.titleWeight} ${titleSize}px ${face.titleFont}`;
+        const textFont = `400 ${textSize}px ${face.textFont}`;
+
+        ctx.fillStyle = '#fff';
+        ctx.textBaseline = 'top';
+        ctx.textAlign = 'left';
+
+        ctx.font = numberFont;
+        const numberLines = wrapText(ctx, face.number, maxWidth);
+        ctx.font = titleFont;
+        const titleLines = wrapText(ctx, face.title, maxWidth);
+        ctx.font = textFont;
+        const textLines = wrapText(ctx, face.excerpt, maxWidth);
+
+        const gap = 10 * scale;
+        const total = numberLines.length * numberSize * 1.15
+            + titleLines.length * titleSize * 1.2
+            + textLines.length * textSize * 1.45
+            + gap * 2;
+        let y = (side - total) / 2;
+
+        ctx.font = numberFont;
+        numberLines.forEach((line) => {
+            ctx.fillText(line, padding, y);
+            y += numberSize * 1.15;
+        });
+        y += gap * .4;
+
+        ctx.font = titleFont;
+        titleLines.forEach((line) => {
+            ctx.fillText(line, padding, y);
+            y += titleSize * 1.2;
+        });
+        y += gap * 1.6;
+
+        ctx.font = textFont;
+        textLines.forEach((line) => {
+            ctx.fillText(line, padding, y);
+            y += textSize * 1.45;
+        });
+
+        return texture;
+    };
+
+    const buildTextures = () => {
+        faces.forEach((face) => {
+            face.texture = buildTexture(face);
+        });
+    };
+
+    const convexHull = (points) => {
+        const sorted = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+        const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+        const build = (list) => {
+            const hull = [];
+
+            list.forEach((point) => {
+                while (hull.length >= 2 && cross(hull[hull.length - 2], hull[hull.length - 1], point) <= 0) {
+                    hull.pop();
+                }
+
+                hull.push(point);
+            });
+            hull.pop();
+
+            return hull;
+        };
+
+        return build(sorted).concat(build(sorted.slice().reverse()));
+    };
+
+    // Squircle-like rounded polygon: each corner is a cubic with controls pushed toward the vertex.
+    const roundedPath = (points, radius) => {
+        const count = points.length;
+        const along = (from, to, distance) => {
+            const length = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+            const amount = Math.min(distance, length / 2) / length;
+
+            return [from[0] + (to[0] - from[0]) * amount, from[1] + (to[1] - from[1]) * amount];
+        };
+
+        context.beginPath();
+
+        for (let index = 0; index < count; index += 1) {
+            const vertex = points[index];
+            const entry = along(vertex, points[(index + count - 1) % count], radius);
+            const exit = along(vertex, points[(index + 1) % count], radius);
+            const c1 = [entry[0] + (vertex[0] - entry[0]) * .78, entry[1] + (vertex[1] - entry[1]) * .78];
+            const c2 = [exit[0] + (vertex[0] - exit[0]) * .78, exit[1] + (vertex[1] - exit[1]) * .78];
+
+            if (index === 0) {
+                context.moveTo(entry[0], entry[1]);
+            } else {
+                context.lineTo(entry[0], entry[1]);
+            }
+
+            context.bezierCurveTo(c1[0], c1[1], c2[0], c2[1], exit[0], exit[1]);
+        }
+
+        context.closePath();
+    };
+
+    const draw = () => {
+        if (!size) {
+            return;
+        }
+
+        const [autoX, autoY] = getAutoRotation();
+        const cubeSize = Math.min(BASE_SIZE, window.innerWidth * .68);
+        const half = cubeSize / 2;
+        const cornerRadius = 2.25 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+        const distance = cubeSize * 3.67;
+        const centerX = size / 2;
+        const centerY = size / 2;
+        const transform = (vector) => rotateX(
+            rotateY(rotateX(rotateY(vector, state.currentY), state.currentX), autoY),
+            autoX
+        );
+        const project = (vector) => {
+            const factor = distance / (distance - vector[2] * half);
+
+            return [centerX + vector[0] * half * factor, centerY + vector[1] * half * factor];
+        };
+
+        context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        context.clearRect(0, 0, size, size);
+
+        // Rounded solid silhouette from the projected cube vertices.
+        const vertices = [];
+
+        [-1, 1].forEach((x) => [-1, 1].forEach((y) => [-1, 1].forEach((z) => {
+            vertices.push(project(transform([x, y, z])));
+        })));
+
+        roundedPath(convexHull(vertices), cornerRadius);
+        context.fillStyle = rgb(mix(baseColor, [0, 0, 0], .22));
+        context.fill();
+        context.save();
+        context.clip();
+
+        faces.forEach((face) => {
+            const n = transform(face.n);
+            const u = transform(face.u);
+            const v = transform(face.v);
+            const center = [n[0], n[1], n[2]];
+            const at = (a, b) => project([
+                center[0] + u[0] * a + v[0] * b,
+                center[1] + u[1] * a + v[1] * b,
+                center[2] + u[2] * a + v[2] * b,
+            ]);
+            // Corners in texture order: top-left, top-right, bottom-right, bottom-left.
+            const corner = [at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)];
+            const winding = (corner[1][0] - corner[0][0]) * (corner[3][1] - corner[0][1])
+                - (corner[1][1] - corner[0][1]) * (corner[3][0] - corner[0][0]);
+
+            if (winding <= 0) {
+                return;
+            }
+
+            const brightness = n[0] * lightDirection[0] + n[1] * lightDirection[1] + n[2] * lightDirection[2] - .45;
+            const color = brightness >= 0
+                ? mix(baseColor, [255, 255, 255], Math.min(brightness * .3, .2))
+                : mix(baseColor, [0, 0, 0], Math.min(-brightness * .55, .45));
+
+            // Face outline with rounded corners, so the three faces meeting at a vertex leave a rounded notch.
+            const radius = Math.min(cornerRadius / half, .9);
+            const outline = [];
+
+            [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]].forEach(([sx, sy, start]) => {
+                for (let k = 0; k <= 10; k += 1) {
+                    const angle = (start + 90 * k / 10) * Math.PI / 180;
+                    const cos = Math.cos(angle);
+                    const sin = Math.sin(angle);
+
+                    // Superellipse (exponent 4) corner, matching CSS corner-shape: squircle.
+                    outline.push(at(
+                        sx * (1 - radius) + Math.sign(cos) * Math.abs(cos) ** .5 * radius,
+                        sy * (1 - radius) + Math.sign(sin) * Math.abs(sin) ** .5 * radius
+                    ));
+                }
+            });
+
+            const tracePath = () => {
+                context.beginPath();
+                outline.forEach((p, index) => (index ? context.lineTo(p[0], p[1]) : context.moveTo(p[0], p[1])));
+                context.closePath();
+            };
+
+            tracePath();
+            context.fillStyle = rgb(color);
+            context.fill();
+            context.strokeStyle = rgb(color);
+            context.lineWidth = 1;
+            context.stroke();
+
+            // Perspective-correct text: textured grid of small affine triangles.
+            const { texture } = face;
+            const side = texture.width;
+            const step = side / GRID;
+            const grid = [];
+
+            for (let j = 0; j <= GRID; j += 1) {
+                grid[j] = [];
+
+                for (let i = 0; i <= GRID; i += 1) {
+                    grid[j][i] = at(-1 + 2 * i / GRID, -1 + 2 * j / GRID);
+                }
+            }
+
+            const mapTriangle = (a, b, c, sa, sb, sc) => {
+                // Maps texture points sa,sb,sc to screen points a,b,c.
+                const det = (sb[0] - sa[0]) * (sc[1] - sa[1]) - (sc[0] - sa[0]) * (sb[1] - sa[1]);
+                const m11 = ((b[0] - a[0]) * (sc[1] - sa[1]) - (c[0] - a[0]) * (sb[1] - sa[1])) / det;
+                const m12 = ((b[1] - a[1]) * (sc[1] - sa[1]) - (c[1] - a[1]) * (sb[1] - sa[1])) / det;
+                const m21 = ((c[0] - a[0]) * (sb[0] - sa[0]) - (b[0] - a[0]) * (sc[0] - sa[0])) / det;
+                const m22 = ((c[1] - a[1]) * (sb[0] - sa[0]) - (b[1] - a[1]) * (sc[0] - sa[0])) / det;
+                const e = a[0] - m11 * sa[0] - m21 * sa[1];
+                const f = a[1] - m12 * sa[0] - m22 * sa[1];
+
+                context.save();
+                context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+                context.beginPath();
+                [a, b, c].forEach((p, index) => (index ? context.lineTo(p[0], p[1]) : context.moveTo(p[0], p[1])));
+                context.closePath();
+                context.clip();
+                context.setTransform(pixelRatio * m11, pixelRatio * m12, pixelRatio * m21, pixelRatio * m22, pixelRatio * e, pixelRatio * f);
+                context.drawImage(texture, 0, 0);
+                context.restore();
+            };
+
+            for (let j = 0; j < GRID; j += 1) {
+                for (let i = 0; i < GRID; i += 1) {
+                    const x0 = i * step;
+                    const y0 = j * step;
+                    const p00 = grid[j][i];
+                    const p10 = grid[j][i + 1];
+                    const p01 = grid[j + 1][i];
+                    const p11 = grid[j + 1][i + 1];
+
+                    mapTriangle(p00, p10, p01, [x0, y0], [x0 + step, y0], [x0, y0 + step]);
+                    mapTriangle(p11, p01, p10, [x0 + step, y0 + step], [x0, y0 + step], [x0 + step, y0]);
+                }
+            }
+
+            tracePath();
+            context.strokeStyle = 'rgba(0, 0, 0, .2)';
+            context.lineWidth = 1.5;
+            context.stroke();
+        });
+
+        context.restore();
+    };
+
+    const shouldAnimate = () => isVisible && !document.hidden;
+
+    const tick = (time) => {
+        frameId = 0;
+        const delta = lastTime ? Math.min(time - lastTime, 100) : 0;
+        lastTime = time;
+
+        if (!drag) {
+            const follow = 1 - Math.exp(-delta / 110);
+
+            state.currentX += (state.targetX - state.currentX) * follow;
+            state.currentY += (state.targetY - state.currentY) * follow;
+        }
+
+        if (!drag && !isAutoPaused && !reducedMotion.matches) {
+            state.autoTime += delta;
+        }
+
+        draw();
+
+        if (shouldAnimate()) {
+            frameId = requestAnimationFrame(tick);
+        }
+    };
+
+    const start = () => {
+        lastTime = 0;
+
+        if (shouldAnimate() && !frameId) {
+            frameId = requestAnimationFrame(tick);
+        }
+    };
+    const stop = () => {
+        if (frameId) {
+            cancelAnimationFrame(frameId);
+            frameId = 0;
+        }
+    };
+
+    const resize = () => {
+        const bounds = scene.getBoundingClientRect();
+
+        size = Math.round(bounds.width * 1.3);
+        pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(size * pixelRatio);
+        canvas.height = Math.round(size * pixelRatio);
+        draw();
+    };
+
     const pauseAutoRotation = () => {
-        numbers.classList.add('is-auto-paused');
+        isAutoPaused = true;
         window.clearTimeout(resumeTimer);
         resumeTimer = window.setTimeout(() => {
-            numbers.classList.remove('is-auto-paused');
+            isAutoPaused = false;
             resumeTimer = null;
         }, 1400);
     };
@@ -60,8 +538,35 @@ document.addEventListener('DOMContentLoaded', () => {
             ? 'Interactive six-sided data cube. Use the arrow keys to rotate it.'
             : 'Cubo interactivo con seis datos. Usa las flechas del teclado para girarlo.'
     );
-    renderRotation();
     numbers.classList.add('is-cube');
+    buildTextures();
+    resize();
+
+    if ('ResizeObserver' in window) {
+        new ResizeObserver(resize).observe(scene);
+    } else {
+        window.addEventListener('resize', resize, { passive: true });
+    }
+
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver((entries) => {
+            isVisible = entries.some((entry) => entry.isIntersecting);
+            isVisible ? start() : stop();
+        }).observe(scene);
+    } else {
+        start();
+    }
+
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+    reducedMotion.addEventListener('change', () => draw());
+
+    if (document.fonts?.ready) {
+        document.fonts.ready.then(() => {
+            baseColor = readBaseColor();
+            buildTextures();
+            draw();
+        });
+    }
 
     scene.addEventListener('pointerdown', (event) => {
         if (event.pointerType === 'mouse' && event.button !== 0) {
@@ -70,13 +575,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         window.clearTimeout(resumeTimer);
         resumeTimer = null;
-        numbers.classList.remove('is-auto-paused');
+        isAutoPaused = false;
         drag = {
             pointerId: event.pointerId,
             startX: event.clientX,
             startY: event.clientY,
-            rotationX,
-            rotationY,
+            rotationX: state.currentX,
+            rotationY: state.currentY,
         };
         numbers.classList.add('is-dragging');
         scene.setPointerCapture(event.pointerId);
@@ -87,9 +592,9 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        rotationY = normalizeAngle(drag.rotationY + (event.clientX - drag.startX) * .7);
-        rotationX = normalizeAngle(drag.rotationX - (event.clientY - drag.startY) * .7);
-        renderRotation();
+        state.targetY = state.currentY = drag.rotationY + (event.clientX - drag.startX) * .7;
+        state.targetX = state.currentX = drag.rotationX - (event.clientY - drag.startY) * .7;
+        draw();
     });
 
     const stopDragging = (event) => {
@@ -111,30 +616,34 @@ document.addEventListener('DOMContentLoaded', () => {
 
         switch (event.key) {
             case 'ArrowLeft':
-                rotationY -= step;
+                state.targetY -= step;
                 break;
             case 'ArrowRight':
-                rotationY += step;
+                state.targetY += step;
                 break;
             case 'ArrowUp':
-                rotationX += step;
+                state.targetX += step;
                 break;
             case 'ArrowDown':
-                rotationX -= step;
+                state.targetX -= step;
                 break;
             case 'Home':
-                rotationX = 0;
-                rotationY = -18;
+                state.targetX = 0;
+                state.targetY = HOME_Y;
                 break;
             default:
                 return;
         }
 
         event.preventDefault();
-        rotationX = normalizeAngle(rotationX);
-        rotationY = normalizeAngle(rotationY);
-        renderRotation();
         pauseAutoRotation();
+        start();
+
+        if (reducedMotion.matches || !shouldAnimate()) {
+            state.currentX = state.targetX;
+            state.currentY = state.targetY;
+            draw();
+        }
     });
 });
 

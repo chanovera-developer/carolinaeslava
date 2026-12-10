@@ -404,178 +404,32 @@ body:is(.scroll-down, .scroll-up) #main-header .main-header--glow {
                     cursor: grabbing;
                 }
 
+                & .stats-cube-canvas {
+                    position: absolute;
+                    inset: -15%;
+                    display: block;
+                    width: 130%;
+                    height: 130%;
+                    pointer-events: none;
+                }
+
+                /* Text stays in the DOM for assistive technology; the canvas draws the visible cube. */
                 & .stats-cube-orbit {
                     display: block;
-                    position: relative;
-                    width: var(--stats-cube-size);
-                    height: var(--stats-cube-size);
-                    transform-style: preserve-3d;
-                    animation: biography-cube-rotation 48s linear infinite;
-                    z-index: 1;
-                }
-
-                &.is-dragging .stats-cube-orbit,
-                &.is-auto-paused .stats-cube-orbit {
-                    animation-play-state: paused;
-                }
-
-                & .stats-cube {
-                    display: block;
-                    position: relative;
-                    width: var(--stats-cube-size);
-                    height: var(--stats-cube-size);
-                    border-radius: 1rem;
-                    background: var(--button-primary-background);
-                    transform: rotateX(0deg) rotateY(-18deg);
-                    transform-style: preserve-3d;
-                    transition: transform 450ms cubic-bezier(.2, .75, .25, 1);
-                    will-change: transform;
-                }
-
-                &.is-dragging .stats-cube {
-                    transition: none;
-                }
-
-                & .data {
                     position: absolute;
-                    inset: 0;
-                    display: flex;
-                    flex-direction: column;
-                    justify-content: center;
-                    padding: 1.25rem;
+                    width: 1px;
+                    height: 1px;
                     overflow: hidden;
-                    border: 1px solid color-mix(in srgb, var(--button-primary-background) 72%, black);
-                    border-radius: var(--card-border-radius);
-                    background: var(--button-primary-background);
-                    box-shadow:
-                        inset 0 1px 0 color-mix(in srgb, white 24%, transparent),
-                        inset 0 -1rem 2rem color-mix(in srgb, black 12%, transparent);
-                    color: white;
-                    backface-visibility: visible;
-                    transform-style: preserve-3d;
+                    clip-path: inset(50%);
+                    white-space: nowrap;
+                }
 
-                    .is-chromium & {
-                        corner-shape: squircle;
-                    }
-
-                    &>div {
-                        margin-bottom: .75rem;
-                    }
-
-                    &>div,
-                    &>p {
-                        transform: translateZ(1px);
-                        backface-visibility: hidden;
-                    }
-
-                    & .number {
-                        color: white;
-                        font-size: clamp(2rem, 5vw, 2.8rem);
-                        letter-spacing: -.04em;
-                    }
-
-                    & .title {
-                        color: white;
-                        font-size: 1rem;
-                    }
-
-                    & .excerpt {
-                        margin: 0;
-                        color: white;
-                        font-size: .85rem;
-                        line-height: 1.45;
-                    }
-
-                    &[data-cube-face="front"] {
-                        background: linear-gradient(145deg, color-mix(in srgb, white 10%, transparent), transparent 58%), var(--button-primary-background);
-                        transform: translateZ(var(--stats-cube-half));
-                    }
-
-                    &[data-cube-face="right"] {
-                        background: color-mix(in srgb, var(--button-primary-background) 82%, black);
-                        transform: rotateY(90deg) translateZ(var(--stats-cube-half));
-                    }
-
-                    &[data-cube-face="back"] {
-                        background: color-mix(in srgb, var(--button-primary-background) 72%, black);
-                        transform: rotateY(180deg) translateZ(var(--stats-cube-half));
-                    }
-
-                    &[data-cube-face="left"] {
-                        background: color-mix(in srgb, var(--button-primary-background) 86%, black);
-                        transform: rotateY(-90deg) translateZ(var(--stats-cube-half));
-                    }
-
-                    &[data-cube-face="top"] {
-                        background: color-mix(in srgb, var(--button-primary-background) 92%, white);
-                        transform: rotateX(90deg) translateZ(var(--stats-cube-half));
-                    }
-
-                    &[data-cube-face="bottom"] {
-                        background: color-mix(in srgb, var(--button-primary-background) 70%, black);
-                        transform: rotateX(-90deg) translateZ(var(--stats-cube-half));
-                    }
+                & .stats-cube,
+                & .data {
+                    display: block;
                 }
             }
         }
-    }
-}
-
-@keyframes biography-cube-rotation {
-
-    0%,
-    2% {
-        transform: rotateX(0deg) rotateY(0deg);
-    }
-
-    12.5%,
-    14.5% {
-        transform: rotateX(0deg) rotateY(-72deg);
-    }
-
-    25%,
-    27% {
-        transform: rotateX(0deg) rotateY(-162deg);
-    }
-
-    37.5%,
-    39.5% {
-        transform: rotateX(0deg) rotateY(-252deg);
-    }
-
-    50%,
-    52% {
-        transform: rotateX(0deg) rotateY(-342deg);
-    }
-
-    62.5%,
-    64.5% {
-        transform: rotateX(-90deg) rotateY(-342deg);
-    }
-
-    75%,
-    77% {
-        transform: rotateX(-180deg) rotateY(-342deg);
-    }
-
-    87.5%,
-    89.5% {
-        transform: rotateX(-270deg) rotateY(-342deg);
-    }
-
-    100% {
-        transform: rotateX(-360deg) rotateY(-360deg);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-
-    #biography .content .numbers.is-cube .stats-cube-orbit {
-        animation: none;
-    }
-
-    #biography .content .numbers.is-cube .stats-cube {
-        transition: none;
     }
 }
 
