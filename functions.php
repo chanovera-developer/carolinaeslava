@@ -14,6 +14,35 @@ function carolinaeslava_setup() {
 }
 add_action( 'after_setup_theme', 'carolinaeslava_setup' );
 
+function carolinaeslava_enqueue_inicio_2027_assets() {
+	if ( ! is_page_template( 'templates/inicio-2027.php' ) ) {
+		return;
+	}
+
+	$theme_dir = get_stylesheet_directory();
+	$theme_uri = get_stylesheet_directory_uri();
+	$css_path  = '/assets/css/homepage.css';
+	$js_path   = '/assets/js/inicio-2027.js';
+
+	wp_enqueue_style(
+		'carolinaeslava-homepage',
+		$theme_uri . $css_path,
+		array(),
+		filemtime( $theme_dir . $css_path )
+	);
+
+	wp_enqueue_script(
+		'carolinaeslava-front-page-lightbox',
+		$theme_uri . $js_path,
+		array(),
+		filemtime( $theme_dir . $js_path ),
+		true
+	);
+
+	wp_dequeue_style( 'stories-single' );
+}
+add_action( 'wp_enqueue_scripts', 'carolinaeslava_enqueue_inicio_2027_assets', 100 );
+
 function carolinaeslava_front_page_body_class( $classes ) {
 	if ( ! empty( $GLOBALS['carolinaeslava_front_page_template'] ) ) {
 		$classes[] = 'ce-front-page';

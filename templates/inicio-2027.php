@@ -14,21 +14,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $GLOBALS['carolinaeslava_front_page_template'] = true;
 
-wp_enqueue_style(
-	'carolinaeslava-homepage',
-	get_stylesheet_directory_uri() . '/assets/css/homepage.css',
-	array(),
-	filemtime( get_stylesheet_directory() . '/assets/css/homepage.css' )
-);
-
-wp_enqueue_script(
-	'carolinaeslava-front-page-lightbox',
-	get_stylesheet_directory_uri() . '/assets/js/inicio-2027.js',
-	array(),
-	filemtime( get_stylesheet_directory() . '/assets/js/inicio-2027.js' ),
-	true
-);
-
 $homepage_content = carolinaeslava_get_homepage_content( get_queried_object_id() );
 $homepage_headlines = carolinaeslava_homepage_sanitize_text_variants( $homepage_content['hero']['headlines'] );
 $homepage_hero_title = $homepage_headlines[ wp_rand( 0, count( $homepage_headlines ) - 1 ) ];
