@@ -86,6 +86,7 @@ function carolinaeslava_translate_menu_label( $label ) {
 		'cursos'                       => 'Courses',
 		'biografia'                    => 'Biography',
 		'media-training-para-voceros-multimedia' => 'Media Training for Multimedia Spokespeople',
+		'zoom-com-como-comunicarte-en-publico' => 'Zoom.com – How to Communicate in Public',
 	);
 	$key = sanitize_title( wp_strip_all_tags( $label ) );
 
