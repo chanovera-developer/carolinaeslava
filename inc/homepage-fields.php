@@ -207,28 +207,28 @@ HTML,
 					'quote' => '“Carolina es la mejor entrenadora de medios y experta en manejo de crisis de México. Trabajé cinco años con ella y siempre se ha caracterizado por su profesionalismo, entrega a su trabajo y la maravillosa calidad de sus servicios. La recomiendo ampliamente“.',
 					'name'  => 'Spinto',
 					'role'  => 'CEO at Spinto Talent',
-					'image' => 'https://www.carolinaeslava.com/wp-content/themes/renata-spanish/assets/img/frontpage/testimonies/spinto.webp',
+					'image' => get_stylesheet_directory_uri() . '/assets/testimonies/spinto.webp',
 					'initials' => '',
 				),
 				array(
 					'quote' => '“Sin duda, Carolina es la mejor entrenadora en medios para voceros en México, tanto en el sector público como en el privado; con una amplia experiencia en el ámbito de las comunicaciones que la avala. En momentos de gestión y comunicación de crisis, las habilidades de Carolina son sobresalientes”.',
 					'name'  => 'Gabriel Santiago',
 					'role'  => 'Ingeniería electoral para triunfar',
-					'image' => 'https://www.carolinaeslava.com/wp-content/themes/renata-spanish/assets/img/frontpage/testimonies/gabriel.webp',
+					'image' => get_stylesheet_directory_uri() . '/assets/testimonies/gabriel.webp',
 					'initials' => '',
 				),
 				array(
 					'quote' => '“Trabajar con Carolina Eslava, sea en talleres de formación de voceros o en talleres de comunicación en crisis, es una experiencia profesional muy enriquecedora. Posee el conocimiento y la experiencia para darle a sus clientes las mejores soluciones en comunicación, que en cada caso requieran”.',
 					'name'  => 'Raúl Luna',
 					'role'  => 'Nómada digital',
-					'image' => 'https://www.carolinaeslava.com/wp-content/themes/renata-spanish/assets/img/frontpage/testimonies/raul.webp',
+					'image' => get_stylesheet_directory_uri() . '/assets/testimonies/raul.webp',
 					'initials' => '',
 				),
 				array(
 					'quote' => '“Carolina Eslava es una de esas estudiantes altamente comprometidas, siempre dispuesta a aprender más sobre el tema en el que está siendo capacitada. Definitivamente es una persona muy exitosa que ha logrado importantes objetivos en su carrera. Su uso del idioma inglés y sus habilidades comunicativas son las de una estudiante sólida de nivel C1 según el MCER (Marco Común Europeo de Referencia para las Lenguas)”.',
 					'name'  => 'Sarah Arce',
 					'role'  => 'Elte International School',
-					'image' => 'https://www.carolinaeslava.com/wp-content/themes/renata-spanish/assets/img/frontpage/testimonies/sarah.webp',
+					'image' => get_stylesheet_directory_uri() . '/assets/testimonies/sarah.webp',
 					'initials' => '',
 				),
 				array(
@@ -326,6 +326,19 @@ function carolinaeslava_get_homepage_content( $post_id ) {
 				$content[ $group ][ $key ] = carolinaeslava_homepage_sanitize_video_title_translations( $saved[ $key ] );
 			} elseif ( is_string( $saved[ $key ] ) ) {
 				$content[ $group ][ $key ] = $saved[ $key ];
+			}
+		}
+	}
+
+	// Avatars saved with the old theme path now live in this theme's assets/testimonies folder.
+	if ( ! empty( $content['testimonies']['items'] ) && is_array( $content['testimonies']['items'] ) ) {
+		foreach ( $content['testimonies']['items'] as $index => $testimony ) {
+			if ( ! is_array( $testimony ) || empty( $testimony['image'] ) || ! is_string( $testimony['image'] ) ) {
+				continue;
+			}
+
+			if ( preg_match( '#/renata-spanish/assets/img/frontpage/testimonies/([\w.-]+\.webp)$#', $testimony['image'], $match ) ) {
+				$content['testimonies']['items'][ $index ]['image'] = get_stylesheet_directory_uri() . '/assets/testimonies/' . $match[1];
 			}
 		}
 	}
