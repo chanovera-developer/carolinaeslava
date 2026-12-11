@@ -144,6 +144,30 @@ function carolinaeslava_page_excerpt_support() {
 add_action( 'init', 'carolinaeslava_page_excerpt_support' );
 
 /**
+ * SEO title used on the homepage template.
+ *
+ * @param string $title Default document title.
+ * @return string
+ */
+function carolinaeslava_homepage_document_title( $title ) {
+	if ( ! is_page_template( 'templates/inicio-2027.php' ) ) {
+		return $title;
+	}
+
+	$seo_title = function_exists( 'stories_get_seo_title' ) ? stories_get_seo_title( get_queried_object_id() ) : '';
+	if ( '' !== $seo_title ) {
+		return $seo_title;
+	}
+
+	$is_english = function_exists( 'stories_get_current_language' ) && 'en' === stories_get_current_language();
+
+	return $is_english
+		? 'Carolina Eslava | Crisis Communication & Media Training'
+		: 'Carolina Eslava | Comunicación de crisis y media training';
+}
+add_filter( 'pre_get_document_title', 'carolinaeslava_homepage_document_title' );
+
+/**
  * Meta description used on the homepage template: page excerpt if set, otherwise a default.
  *
  * @return string
@@ -151,16 +175,18 @@ add_action( 'init', 'carolinaeslava_page_excerpt_support' );
 function carolinaeslava_get_homepage_meta_description() {
 	$is_english = function_exists( 'stories_get_current_language' ) && 'en' === stories_get_current_language();
 	$post       = get_queried_object();
-	$description = '';
+	$description = function_exists( 'stories_get_seo_description' )
+		? stories_get_seo_description( get_queried_object_id() )
+		: '';
 
-	if ( $post instanceof WP_Post && has_excerpt( $post ) ) {
+	if ( '' === trim( $description ) && $post instanceof WP_Post && has_excerpt( $post ) ) {
 		$description = $post->post_excerpt;
 	}
 
 	if ( '' === trim( $description ) ) {
 		$description = $is_english
-			? 'Carolina Eslava is a crisis communication, media training and public speaking consultant for executives and spokespeople, with 30 years of experience and 7,000+ spokespeople trained.'
-			: 'Carolina Eslava, consultora en comunicación de crisis, media training y oratoria para directivos y voceros. 30 años de experiencia y más de 7,000 voceros capacitados.';
+			? 'Crisis communication, media training, and executive public speaking for executives and spokespeople. 30 years of experience and 7,000+ trained.'
+			: 'Comunicación de crisis, media training y oratoria ejecutiva para directivos y voceros. 30 años de experiencia y más de 7,000 voceros capacitados.';
 	}
 
 	$description = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $description ) ) );
