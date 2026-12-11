@@ -40,6 +40,7 @@ function carolinaeslava_enqueue_inicio_2027_assets() {
 	);
 
 	wp_dequeue_style( 'stories-single' );
+	wp_dequeue_script( 'jquery' );
 }
 add_action( 'wp_enqueue_scripts', 'carolinaeslava_enqueue_inicio_2027_assets', 100 );
 
