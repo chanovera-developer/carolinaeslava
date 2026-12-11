@@ -68,7 +68,7 @@ get_header();
 					<canvas class="voice-pulses" data-voice-pulses></canvas>
 				</div>
 				<?php if ( '' !== $homepage_content['hero']['image_url'] ) : ?>
-					<img class="picture" src="<?php echo esc_url( $homepage_content['hero']['image_url'] ); ?>" alt="<?php echo esc_attr( $homepage_content['hero']['image_alt'] ); ?>" width="269" height="298" loading="lazy">
+					<img class="picture" src="<?php echo esc_url( $homepage_content['hero']['image_url'] ); ?>" alt="<?php echo esc_attr( $homepage_content['hero']['image_alt'] ); ?>" width="269" height="298">
 				<?php endif; ?>
             </div>
 		</div>
