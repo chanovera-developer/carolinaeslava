@@ -814,6 +814,26 @@ document.addEventListener('DOMContentLoaded', () => {
     reducedMotion.addEventListener('change', start);
 });
 
+// Pause infinite CSS animations while their element is outside the viewport.
+document.addEventListener('DOMContentLoaded', () => {
+    const targets = document.querySelectorAll('.blog-pulse-origin');
+
+    if (!targets.length || !('IntersectionObserver' in window)) {
+        return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            entry.target.classList.toggle('is-offscreen', !entry.isIntersecting);
+        });
+    }, { rootMargin: '80px' });
+
+    targets.forEach((target) => {
+        target.classList.add('is-offscreen');
+        observer.observe(target);
+    });
+});
+
 document.addEventListener('DOMContentLoaded', () => {
     if (
         window.matchMedia('(prefers-reduced-motion: reduce)').matches

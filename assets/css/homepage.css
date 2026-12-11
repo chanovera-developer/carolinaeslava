@@ -2008,6 +2008,12 @@ body.front-page-lightbox-open {
     }
 }
 
+/* Infinite animations rest while their element is off-screen (toggled from JS). */
+#blog .content header .block-title .blog-pulse-origin.is-offscreen::before,
+#blog .content header .block-title .blog-pulse-origin.is-offscreen::after {
+    animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
 
     .ce-entry-reveal,
