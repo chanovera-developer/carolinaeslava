@@ -409,9 +409,9 @@ get_header();
             <?php endif; ?>
         </div>
     </section>
-    <section id="contact" class="block">
+    <!-- <section id="contact" class="block">
         <div class="content">
-            <section id="atmeetly"></section>
+            <section id="atmeetly"></section> -->
         </div>
     </section>
     <section id="cta" class="block">
