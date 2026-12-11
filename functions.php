@@ -132,3 +132,85 @@ add_filter( 'wp_get_nav_menu_object', 'carolinaeslava_translate_nav_menu_name', 
 require_once get_stylesheet_directory() . '/inc/colors.php';
 require_once get_stylesheet_directory() . '/inc/homepage-fields.php';
 require_once get_stylesheet_directory() . '/inc/youtube-feed.php';
+
+
+/**
+ * Let the homepage define its own meta description through the page excerpt ("Extracto").
+ */
+function carolinaeslava_page_excerpt_support() {
+	add_post_type_support( 'page', 'excerpt' );
+}
+add_action( 'init', 'carolinaeslava_page_excerpt_support' );
+
+/**
+ * Meta description used on the homepage template: page excerpt if set, otherwise a default.
+ *
+ * @return string
+ */
+function carolinaeslava_get_homepage_meta_description() {
+	$is_english = function_exists( 'stories_get_current_language' ) && 'en' === stories_get_current_language();
+	$post       = get_queried_object();
+	$description = '';
+
+	if ( $post instanceof WP_Post && has_excerpt( $post ) ) {
+		$description = $post->post_excerpt;
+	}
+
+	if ( '' === trim( $description ) ) {
+		$description = $is_english
+			? 'Carolina Eslava is a crisis communication, media training and public speaking consultant for executives and spokespeople, with 30 years of experience and 7,000+ spokespeople trained.'
+			: 'Carolina Eslava, consultora en comunicación de crisis, media training y oratoria para directivos y voceros. 30 años de experiencia y más de 7,000 voceros capacitados.';
+	}
+
+	$description = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $description ) ) );
+
+	return wp_html_excerpt( $description, 300, '…' );
+}
+
+/**
+ * SEO head tags for the homepage template: meta description, Open Graph, Twitter Card and JSON-LD.
+ * Replaces the generic description printed by the parent theme.
+ */
+function carolinaeslava_homepage_seo_head() {
+	if ( ! is_page_template( 'templates/inicio-2027.php' ) ) {
+		return;
+	}
+
+	remove_action( 'wp_head', 'stories_meta_description', 2 );
+
+	$is_english  = function_exists( 'stories_get_current_language' ) && 'en' === stories_get_current_language();
+	$description = carolinaeslava_get_homepage_meta_description();
+	$title       = wp_get_document_title();
+	$url         = get_permalink( get_queried_object_id() );
+	$image       = get_stylesheet_directory_uri() . '/assets/img/carolina-eslava-hero.webp';
+	$site_name   = get_bloginfo( 'name', 'display' );
+
+	echo '<meta name="description" content="' . esc_attr( $description ) . '">' . "\n";
+	echo '<meta property="og:type" content="website">' . "\n";
+	echo '<meta property="og:site_name" content="' . esc_attr( $site_name ) . '">' . "\n";
+	echo '<meta property="og:locale" content="' . esc_attr( $is_english ? 'en_US' : 'es_MX' ) . '">' . "\n";
+	echo '<meta property="og:title" content="' . esc_attr( $title ) . '">' . "\n";
+	echo '<meta property="og:description" content="' . esc_attr( $description ) . '">' . "\n";
+	echo '<meta property="og:url" content="' . esc_url( $url ) . '">' . "\n";
+	echo '<meta property="og:image" content="' . esc_url( $image ) . '">' . "\n";
+	echo '<meta name="twitter:card" content="summary_large_image">' . "\n";
+	echo '<meta name="twitter:title" content="' . esc_attr( $title ) . '">' . "\n";
+	echo '<meta name="twitter:description" content="' . esc_attr( $description ) . '">' . "\n";
+	echo '<meta name="twitter:image" content="' . esc_url( $image ) . '">' . "\n";
+
+	$schema = array(
+		'@context'    => 'https://schema.org',
+		'@type'       => 'Person',
+		'name'        => 'Carolina Eslava',
+		'url'         => $url,
+		'image'       => $image,
+		'jobTitle'    => $is_english ? 'Crisis communication and media training consultant' : 'Consultora en comunicación de crisis y media training',
+		'description' => $description,
+		'knowsAbout'  => $is_english
+			? array( 'Crisis communication', 'Media training', 'Public speaking', 'Executive communication' )
+			: array( 'Comunicación de crisis', 'Media training', 'Oratoria', 'Comunicación ejecutiva' ),
+	);
+
+	echo '<script type="application/ld+json">' . wp_json_encode( $schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . '</script>' . "\n";
+}
+add_action( 'wp_head', 'carolinaeslava_homepage_seo_head', 1 );
