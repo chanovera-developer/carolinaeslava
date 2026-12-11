@@ -144,6 +144,96 @@ function carolinaeslava_page_excerpt_support() {
 add_action( 'init', 'carolinaeslava_page_excerpt_support' );
 
 /**
+ * Check whether a post uses the Carolina homepage template.
+ *
+ * @param int $post_id Post ID.
+ * @return bool
+ */
+function carolinaeslava_is_homepage_seo_post( $post_id ) {
+	return 'templates/inicio-2027.php' === get_post_meta( absint( $post_id ), '_wp_page_template', true );
+}
+
+/**
+ * Get the language used for a homepage's SEO defaults.
+ *
+ * @param int $post_id Post ID.
+ * @return string
+ */
+function carolinaeslava_get_homepage_seo_language( $post_id ) {
+	$language = '';
+	if ( is_admin() ) {
+		$language = get_post_meta( absint( $post_id ), '_stories_post_lang', true );
+	}
+
+	if ( ! in_array( $language, array( 'es', 'en' ), true ) && function_exists( 'stories_get_current_language' ) ) {
+		$language = stories_get_current_language();
+	}
+
+	return 'en' === $language ? 'en' : 'es';
+}
+
+/**
+ * Get the generated homepage SEO title for a post.
+ *
+ * @param int $post_id Post ID.
+ * @return string
+ */
+function carolinaeslava_get_homepage_default_seo_title( $post_id ) {
+	return 'en' === carolinaeslava_get_homepage_seo_language( $post_id )
+		? 'Carolina Eslava | Crisis Communication & Media Training'
+		: 'Carolina Eslava | Comunicación de crisis y media training';
+}
+
+/**
+ * Get the generated homepage SEO description for a post.
+ *
+ * @param int $post_id Post ID.
+ * @return string
+ */
+function carolinaeslava_get_homepage_default_seo_description( $post_id ) {
+	$post = get_post( absint( $post_id ) );
+	if ( $post instanceof WP_Post && has_excerpt( $post ) ) {
+		$description = $post->post_excerpt;
+	} elseif ( 'en' === carolinaeslava_get_homepage_seo_language( $post_id ) ) {
+		$description = 'Crisis communication, media training, and executive public speaking for executives and spokespeople. 30 years of experience and 7,000+ trained.';
+	} else {
+		$description = 'Comunicación de crisis, media training y oratoria ejecutiva para directivos y voceros. 30 años de experiencia y más de 7,000 voceros capacitados.';
+	}
+
+	$description = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $description ) ) );
+
+	return wp_html_excerpt( $description, 300, '…' );
+}
+
+/**
+ * Use the localized homepage SEO title as the generated editor suggestion.
+ *
+ * @param string $title   Generated title.
+ * @param int    $post_id Post ID.
+ * @return string
+ */
+function carolinaeslava_filter_homepage_seo_title_suggestion( $title, $post_id ) {
+	return carolinaeslava_is_homepage_seo_post( $post_id )
+		? carolinaeslava_get_homepage_default_seo_title( $post_id )
+		: $title;
+}
+add_filter( 'stories_generated_seo_title', 'carolinaeslava_filter_homepage_seo_title_suggestion', 10, 2 );
+
+/**
+ * Use the localized homepage SEO description as the generated editor suggestion.
+ *
+ * @param string $description Generated description.
+ * @param int    $post_id      Post ID.
+ * @return string
+ */
+function carolinaeslava_filter_homepage_seo_description_suggestion( $description, $post_id ) {
+	return carolinaeslava_is_homepage_seo_post( $post_id )
+		? carolinaeslava_get_homepage_default_seo_description( $post_id )
+		: $description;
+}
+add_filter( 'stories_generated_seo_description', 'carolinaeslava_filter_homepage_seo_description_suggestion', 10, 2 );
+
+/**
  * SEO title used on the homepage template.
  *
  * @param string $title Default document title.
@@ -159,24 +249,21 @@ function carolinaeslava_homepage_document_title( $title ) {
 		return $seo_title;
 	}
 
-	$is_english = function_exists( 'stories_get_current_language' ) && 'en' === stories_get_current_language();
-
-	return $is_english
-		? 'Carolina Eslava | Crisis Communication & Media Training'
-		: 'Carolina Eslava | Comunicación de crisis y media training';
+	return carolinaeslava_get_homepage_default_seo_title( get_queried_object_id() );
 }
 add_filter( 'pre_get_document_title', 'carolinaeslava_homepage_document_title' );
 
 /**
  * Meta description used on the homepage template: page excerpt if set, otherwise a default.
  *
+ * @param int $post_id Homepage post ID. Defaults to the queried post.
  * @return string
  */
-function carolinaeslava_get_homepage_meta_description() {
-	$is_english = function_exists( 'stories_get_current_language' ) && 'en' === stories_get_current_language();
-	$post       = get_queried_object();
+function carolinaeslava_get_homepage_meta_description( $post_id = 0 ) {
+	$post_id     = $post_id ? absint( $post_id ) : get_queried_object_id();
+	$post        = get_post( $post_id );
 	$description = function_exists( 'stories_get_seo_description' )
-		? stories_get_seo_description( get_queried_object_id() )
+		? stories_get_seo_description( $post_id )
 		: '';
 
 	if ( '' === trim( $description ) && $post instanceof WP_Post && has_excerpt( $post ) ) {
@@ -184,9 +271,7 @@ function carolinaeslava_get_homepage_meta_description() {
 	}
 
 	if ( '' === trim( $description ) ) {
-		$description = $is_english
-			? 'Crisis communication, media training, and executive public speaking for executives and spokespeople. 30 years of experience and 7,000+ trained.'
-			: 'Comunicación de crisis, media training y oratoria ejecutiva para directivos y voceros. 30 años de experiencia y más de 7,000 voceros capacitados.';
+		$description = carolinaeslava_get_homepage_default_seo_description( $post_id );
 	}
 
 	$description = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $description ) ) );
