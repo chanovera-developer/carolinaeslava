@@ -672,6 +672,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const desktopViewport = window.matchMedia('(min-width: 768px)');
     const hasIntersectionObserver = 'IntersectionObserver' in window;
     let width = 0;
     let height = 0;
@@ -683,17 +684,16 @@ document.addEventListener('DOMContentLoaded', () => {
     );
 
     const draw = (time = 0) => {
-        if (!width || !height) {
+        if (!width || !height || !desktopViewport.matches) {
             return;
         }
 
         context.clearRect(0, 0, width, height);
 
-        const isMobile = window.matchMedia('(width <= 767px)').matches;
         const startX = 0;
         const endX = width;
-        const centerY = height * (isMobile ? 0.79 : 0.52);
-        const amplitude = Math.min(isMobile ? 30 : 38, height * (isMobile ? 0.045 : 0.06));
+        const centerY = height * 0.52;
+        const amplitude = Math.min(38, height * 0.06);
         const colors = [accent, accentLight];
 
         colors.forEach((color, layer) => {
@@ -738,6 +738,14 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const resize = () => {
+        if (!desktopViewport.matches) {
+            width = 0;
+            height = 0;
+            canvas.width = 0;
+            canvas.height = 0;
+            return;
+        }
+
         const bounds = canvas.getBoundingClientRect();
         const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
 
@@ -752,6 +760,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const shouldAnimate = () => (
         isVisible
         && !document.hidden
+        && desktopViewport.matches
         && !reducedMotion.matches
     );
 
@@ -772,7 +781,9 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const start = () => {
-        if (reducedMotion.matches) {
+        if (!desktopViewport.matches) {
+            stop();
+        } else if (reducedMotion.matches) {
             stop();
             draw(0);
         } else if (shouldAnimate() && !frameId) {
@@ -812,6 +823,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     reducedMotion.addEventListener('change', start);
+    desktopViewport.addEventListener('change', () => {
+        resize();
+        start();
+    });
 });
 
 // Pause infinite CSS animations while their element is outside the viewport.
